@@ -22,11 +22,14 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
+          UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
           echo "Dia chi: ${{ github.event.inputs.site }}"
-          curl -fsSL "${{ github.event.inputs.site }}/index.html" -o www/index.html
+          curl -sSL -A "$UA" -o www/index.html -w "index.html: %{http_code}\n" "${{ github.event.inputs.site }}/index.html"
+          test -s www/index.html
           for f in sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png; do
-            curl -fsSL "${{ github.event.inputs.site }}/$f" -o "www/$f" || echo "thieu $f"
+            curl -sSL -A "$UA" -o "www/$f" -w "$f: %{http_code}\n" "${{ github.event.inputs.site }}/$f" || echo "thieu $f"
           done
+          head -c 300 www/index.html
           npx cap init "Nghe tu tieng Trung" com.nghetu.tiengtrung --web-dir www
           npx cap add android
           npx cap sync android
