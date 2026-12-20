@@ -22,8 +22,10 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
-          for f in index.html sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png; do
-            curl -fsSL "${{ github.event.inputs.site }}/$f" -o "www/$f"
+          echo "Dia chi: ${{ github.event.inputs.site }}"
+          curl -fsSL "${{ github.event.inputs.site }}/index.html" -o www/index.html
+          for f in sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png; do
+            curl -fsSL "${{ github.event.inputs.site }}/$f" -o "www/$f" || echo "thieu $f"
           done
           npx cap init "Nghe tu tieng Trung" com.nghetu.tiengtrung --web-dir www
           npx cap add android
