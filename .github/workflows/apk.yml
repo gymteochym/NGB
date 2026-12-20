@@ -23,15 +23,16 @@ jobs:
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
           UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-          echo "Dia chi: ${{ github.event.inputs.site }}"
-          curl -sSL -A "$UA" -o www/index.html -w "index.html: %{http_code}\n" "${{ github.event.inputs.site }}/index.html"
+          SITE="${{ github.event.inputs.site }}"
+          echo "Dia chi: $SITE"
+          curl -sSL -A "$UA" -o www/index.html -w "index.html: %{http_code}\n" "$SITE/index.html"
           test -s www/index.html
           for f in sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png; do
-            curl -sSL -A "$UA" -o "www/$f" -w "$f: %{http_code}\n" "${{ github.event.inputs.site }}/$f" || echo "thieu $f"
+            curl -sSL -A "$UA" -o "www/$f" -w "$f: %{http_code}\n" "$SITE/$f" || echo "thieu $f"
           done
-          head -c 300 www/index.html
           npx cap init "Nghe tu tieng Trung" com.nghetu.tiengtrung --web-dir www
           npx cap add android
+          curl -sSL -A "$UA" -o setup.sh -w "setup.sh: %{http_code}\n" "$SITE/setup.sh" && bash setup.sh || echo "khong chay duoc setup.sh"
           npx cap sync android
       - name: Build APK
         run: |
