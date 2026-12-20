@@ -15,24 +15,26 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - name: Tao du an Capacitor
         run: |
           mkdir app && cd app
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/text-to-speech@6.1.0
           mkdir www
-          UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-          SITE="${{ github.event.inputs.site }}"
+          export UA="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+          export SITE="${{ github.event.inputs.site }}"
           echo "Dia chi: $SITE"
           curl -sSL -A "$UA" -o www/index.html -w "index.html: %{http_code}\n" "$SITE/index.html"
           test -s www/index.html
+          grep -c "Capacitor" www/index.html
           for f in sw.js manifest.json icon-192.png icon-512.png icon-maskable-512.png; do
             curl -sSL -A "$UA" -o "www/$f" -w "$f: %{http_code}\n" "$SITE/$f" || echo "thieu $f"
           done
-          npx cap init "Nghe tu tieng Trung" com.nghetu.tiengtrung --web-dir www
+          npx cap init "Tingnian" com.tingnian.app --web-dir www
           npx cap add android
-          curl -sSL -A "$UA" -o setup.sh -w "setup.sh: %{http_code}\n" "$SITE/setup.sh" && bash setup.sh || echo "khong chay duoc setup.sh"
+          curl -fsSL -A "$UA" -o setup.sh -w "setup.sh: %{http_code}\n" "$SITE/setup.sh"
+          bash setup.sh
           npx cap sync android
       - name: Build APK
         run: |
@@ -41,5 +43,5 @@ jobs:
           ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: nghe-tu-tieng-trung-apk
+          name: tingnian-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
