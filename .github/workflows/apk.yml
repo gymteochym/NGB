@@ -36,12 +36,39 @@ jobs:
           curl -fsSL -A "$UA" -o setup.sh -w "setup.sh: %{http_code}\n" "$SITE/setup.sh"
           bash setup.sh
           npx cap sync android
-      - name: Build APK
+      - name: Build APK (ky bang khoa co dinh)
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           cd app/android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$PWD/tingnian.jks"
+            export KS_FILE="$PWD/tingnian.jks"
+            python3 - <<'PY'
+          import os,re
+          p='app/build.gradle'
+          s=open(p).read()
+          s=s.replace("    buildTypes {\n        release {","    signingConfigs {\n        release {\n            storeFile file(System.getenv('KS_FILE'))\n            storePassword System.getenv('KS_PASS')\n            keyAlias 'tingnian'\n            keyPassword System.getenv('KS_PASS')\n        }\n    }\n    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }\n        release {\n            signingConfig signingConfigs.release",1)
+          s=re.sub(r'versionCode \d+','versionCode '+os.environ['GITHUB_RUN_NUMBER'],s,1)
+          open(p,'w').write(s)
+          PY
+            grep -c "signingConfigs.release" app/build.gradle
+            ./gradlew assembleDebug assembleRelease bundleRelease
+          else
+            echo "CHUA CO KS_B64 - build debug, khong cap nhat de duoc"
+            ./gradlew assembleDebug
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: tingnian-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tingnian-signed
+          path: |
+            app/android/app/build/outputs/apk/release/*.apk
+            app/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
